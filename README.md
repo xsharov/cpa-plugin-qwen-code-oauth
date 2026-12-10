@@ -6,7 +6,7 @@ Connect CLIProxyAPI to a **Qwen Plus or Pro** subscription from `chat.qwen.ai`. 
 
 ## Install in EasyCLIProxyAPI on Windows x64
 
-1. Download the Windows x64 ZIP and `checksums.txt` using a GitHub account that has access to this private repository. You can use the GitHub CLI command below or download the files from the release page. [Latest release](https://github.com/xsharov/cpa-plugin-qwen-code-oauth/releases/latest)
+1. Download the Windows x64 ZIP and `checksums.txt` from GitHub Releases. You can also use the GitHub CLI command below. [Latest release](https://github.com/xsharov/cpa-plugin-qwen-code-oauth/releases/latest)
 
    ```powershell
    gh release download v0.1.0 --repo xsharov/cpa-plugin-qwen-code-oauth --pattern 'qwen-code-oauth_0.1.0_windows_amd64.zip' --pattern 'checksums.txt'
@@ -34,7 +34,7 @@ plugins:
 
 Use `qwen-code-oauth` as the installation ID and `qwen-code` as the OAuth provider ID. To sign in through the v8 management API, send `GET /v8/management/oauth/auth-url?provider=qwen-code`. Open the returned `url` in your browser, then poll `GET /v8/management/oauth/status?state=…` with the returned `state`. Use your CLIProxyAPI management key for both calls. Once the status is `ok`, list the account's models with `GET /v1/models` using your client API key.
 
-You can also use `registry.json` as a CLIProxyAPI plugin store source. For a private repository, the core needs access to both the registry and the GitHub release assets. For local installation, download the library using your GitHub account. [CLIProxyAPI plugin and release format](https://help.router-for.me/plugin/development.html)
+To use this repository directly as a plugin store source, add its public registry URL to `plugins.store-sources`. [Plugin registry](https://raw.githubusercontent.com/xsharov/cpa-plugin-qwen-code-oauth/main/registry.json) [CLIProxyAPI plugin and release format](https://help.router-for.me/plugin/development.html)
 
 ## Credentials
 

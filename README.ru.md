@@ -6,7 +6,7 @@
 
 ## Установка в EasyCLIProxyAPI на Windows x64
 
-1. Скачайте ZIP и `checksums.txt` из [приватного релиза](https://github.com/xsharov/cpa-plugin-qwen-code-oauth/releases/latest). Для доступа используйте авторизованный GitHub-аккаунт. Через GitHub CLI это можно сделать одной командой.
+1. Скачайте Windows x64 ZIP и `checksums.txt` со страницы релиза или воспользуйтесь командой GitHub CLI ниже. [Последний релиз](https://github.com/xsharov/cpa-plugin-qwen-code-oauth/releases/latest)
 
    ```powershell
    gh release download v0.1.0 --repo xsharov/cpa-plugin-qwen-code-oauth --pattern 'qwen-code-oauth_0.1.0_windows_amd64.zip' --pattern 'checksums.txt'
@@ -34,7 +34,7 @@ plugins:
 
 Идентификатор плагина для установки — `qwen-code-oauth`. Идентификатор для OAuth API — `qwen-code`. В API управления v8 вход начинается через `GET /v8/management/oauth/auth-url?provider=qwen-code`. Откройте возвращённый `url` и опрашивайте `GET /v8/management/oauth/status?state=…` с ключом управления CPA. После статуса `ok` доступные модели появятся в `GET /v1/models`.
 
-`registry.json` оформлен как дополнительный источник магазина CPA. При приватном размещении ядру требуется доступ к реестру и файлам GitHub Releases. Для локальной установки достаточно скачать DLL через свой GitHub-аккаунт. [Формат плагинов и релизов CPA](https://help.router-for.me/ru/plugin/development.html)
+Чтобы использовать этот репозиторий как источник магазина CPA, добавьте ссылку на его открытый реестр в `plugins.store-sources`. [Реестр плагина](https://raw.githubusercontent.com/xsharov/cpa-plugin-qwen-code-oauth/main/registry.json) [Формат плагинов и релизов CPA](https://help.router-for.me/ru/plugin/development.html)
 
 ## Учётные данные
 
