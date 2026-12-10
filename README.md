@@ -1,24 +1,26 @@
-# Qwen Code OAuth для CLIProxyAPI
+# Qwen Code OAuth for CLIProxyAPI
 
-Нативный плагин подключает аккаунт **Qwen Plus или Pro** с `chat.qwen.ai` к CLIProxyAPI. Вход подтверждается в браузере. Плагин запрашивает доступные аккаунту модели, а ядро отправляет запросы через свой OpenAI-совместимый обработчик. Проверен с CLIProxyAPI **8.1.18**. [Авторизация Qwen Code](https://github.com/QwenLM/qwen-code/blob/main/docs/users/configuration/auth.md)
+[Русский](README.ru.md)
 
-## Установка в EasyCLIProxyAPI на Windows x64
+Connect CLIProxyAPI to a **Qwen Plus or Pro** subscription from `chat.qwen.ai`. Sign in through your browser to use the models available to your account. The plugin refreshes your tokens, and CLIProxyAPI sends chat and streaming requests through its built-in OpenAI-compatible handler. Tested with CLIProxyAPI **8.1.18**. [Qwen Code authentication guide](https://github.com/QwenLM/qwen-code/blob/main/docs/users/configuration/auth.md)
 
-1. Скачайте ZIP и `checksums.txt` из [приватного релиза](https://github.com/xsharov/cpa-plugin-qwen-code-oauth/releases/latest). Для доступа используйте авторизованный GitHub-аккаунт. Через GitHub CLI это можно сделать одной командой.
+## Install in EasyCLIProxyAPI on Windows x64
+
+1. Download the Windows x64 ZIP and `checksums.txt` using a GitHub account that has access to this private repository. You can use the GitHub CLI command below or download the files from the release page. [Latest release](https://github.com/xsharov/cpa-plugin-qwen-code-oauth/releases/latest)
 
    ```powershell
    gh release download v0.1.0 --repo xsharov/cpa-plugin-qwen-code-oauth --pattern 'qwen-code-oauth_0.1.0_windows_amd64.zip' --pattern 'checksums.txt'
    ```
 
-2. Сверьте SHA-256 архива с `checksums.txt`. Распакуйте ZIP и выберите **Плагины → Установить локальный плагин**. Укажите файл `qwen-code-oauth.dll`. Включите поддержку плагинов и сам **Qwen Code**. Если интерфейс запросит перезапуск ядра, выполните его.
-3. В разделе **OAuth** откройте карточку **Qwen Code**, нажмите **Войти** и подтвердите доступ в браузере. Вернитесь в приложение. Ядро опросит статус входа и сохранит учётную запись.
-4. Выберите модель, которую вернул аккаунт. Для проверки отправьте обычный или потоковый запрос на существующий адрес CPA, используя клиентский API-ключ CPA.
+2. Check the ZIP's SHA-256 against `checksums.txt` and extract it. In EasyCLIProxyAPI, open **Plugins → Install local plugin** and select `qwen-code-oauth.dll`. Enable plugin support and the **Qwen Code** plugin. Restart the core if prompted.
+3. Open **OAuth**, select **Sign In** on the **Qwen Code** card and approve access in your browser. Return to EasyCLIProxyAPI. The core checks the sign-in status and saves the account.
+4. Choose a model from the account's catalog and send a standard or streaming chat request to your existing CLIProxyAPI endpoint using your CLIProxyAPI client API key.
 
-В экспериментальной сборке EasyCLIProxyAPI отключите встроенный `ecpa-qwen-oauth` перед включением этого плагина. Оба регистрируют провайдера `qwen-code`. В этой сборке начинайте вход кнопкой **OAuth** в строке установленного плагина на странице **Плагины**. Отдельная встроенная карточка Qwen Code может повторно включить экспериментальный плагин.
+If you use an experimental EasyCLIProxyAPI build with the bundled `ecpa-qwen-oauth` plugin, disable it before enabling this one. Both register the provider ID `qwen-code`. In that build, use **Sign in** on the installed plugin's row under **Plugins**. The built-in Qwen Code card can re-enable the experimental plugin.
 
-## Установка в самостоятельное ядро
+## Install in standalone CLIProxyAPI
 
-Поместите библиотеку в каталог `plugins/<GOOS>/<GOARCH>/` используемого ядра, например в `plugins/windows/amd64/`. Добавьте настройки в существующий блок `plugins` файла конфигурации.
+Copy the library to the core's `plugins/<GOOS>/<GOARCH>/` directory, for example `plugins/windows/amd64/`. Merge these settings into the existing `plugins` section of your configuration file.
 
 ```yaml
 plugins:
@@ -28,17 +30,17 @@ plugins:
       enabled: true
 ```
 
-Идентификатор плагина для установки — `qwen-code-oauth`. Идентификатор для OAuth API — `qwen-code`. В API управления v8 вход начинается через `GET /v8/management/oauth/auth-url?provider=qwen-code`. Откройте возвращённый `url` и опрашивайте `GET /v8/management/oauth/status?state=…` с ключом управления CPA. После статуса `ok` доступные модели появятся в `GET /v1/models`.
+Use `qwen-code-oauth` as the installation ID and `qwen-code` as the OAuth provider ID. To sign in through the v8 management API, send `GET /v8/management/oauth/auth-url?provider=qwen-code`. Open the returned `url` in your browser, then poll `GET /v8/management/oauth/status?state=…` with the returned `state`. Use your CLIProxyAPI management key for both calls. Once the status is `ok`, list the account's models with `GET /v1/models` using your client API key.
 
-`registry.json` оформлен как дополнительный источник магазина CPA. При приватном размещении ядру требуется доступ к реестру и файлам GitHub Releases. Для локальной установки достаточно скачать DLL через свой GitHub-аккаунт. [Формат плагинов и релизов CPA](https://help.router-for.me/cn/plugin/development)
+You can also use `registry.json` as a CLIProxyAPI plugin store source. For a private repository, the core needs access to both the registry and the GitHub release assets. For local installation, download the library using your GitHub account. [CLIProxyAPI plugin and release format](https://help.router-for.me/plugin/development.html)
 
-## Учётные данные
+## Credentials
 
-OAuth использует device flow Qwen Code. Плагин проверяет тип подписки перед сохранением аккаунта, обновляет токены и получает каталог у шлюза подписки. Адреса сервисов Qwen заданы в коде. OAuth-запросы используют HTTPS, а запросы на перенаправление отклоняются. Пара токенов хранится в стандартных файлах учётных данных CPA. Защитите каталог учётных данных и его резервные копии как секреты.
+The plugin uses the Qwen Code OAuth device flow and checks your subscription before saving the account. It refreshes tokens and fetches the model catalog from Qwen's subscription gateway. The plugin uses fixed Qwen service URLs and rejects redirects on OAuth requests. CLIProxyAPI stores the access and refresh tokens in its standard credential files. Restrict access to the credentials directory and its backups.
 
-## Сборка и тесты
+## Build and test
 
-Требуются Rust с компилятором и линковщиком целевой платформы и Python 3.11+ для упаковки и интеграционного теста. Для Windows используйте Rust MSVC и Visual Studio C++ Build Tools.
+You need a Rust compiler and linker for your target platform, plus Python 3.11 or later for packaging and integration testing. On Windows, use the Rust MSVC toolchain and Visual Studio C++ Build Tools.
 
 ```sh
 cargo test --locked
@@ -47,6 +49,6 @@ python scripts/package.py
 python tests/kernel_contract.py --core /path/to/cli-proxy-api --release-zip dist/qwen-code-oauth_0.1.0_windows_amd64.zip
 ```
 
-Скрипт упаковки формирует архив под текущую платформу и `checksums.txt` в `dist/`. Для другой платформы можно использовать соответствующий Rust toolchain и `--target`. Имя архива в команде теста замените на имя своей сборки.
+The packaging script writes a ZIP for the host platform and `checksums.txt` to `dist/`. For a different platform, install the matching Rust target and linker, then pass `--target <triple>` to the script. Run the integration test on the target platform with the corresponding core binary and ZIP.
 
-Интеграционный тест загружает релизную библиотеку в изолированное штатное ядро. Затем отдельная тестовая сборка проходит вход, отказ в доступе, отмену, получение каталога, чат, SSE, ротацию токенов и перезапуск на локальном имитаторе Qwen. Проверка реальной подписки выполняется через браузер владельца аккаунта.
+The integration test loads the release library into an isolated CLIProxyAPI core. A separate test build uses a local Qwen simulator to check sign-in, cancellation, rejection of accounts without a subscription, model discovery, chat, streaming, token rotation and recovery after a core restart. Testing with a paid subscription requires the account holder to approve sign-in in their browser.
