@@ -16,6 +16,8 @@ Connect CLIProxyAPI to a **Qwen Plus or Pro** subscription from `chat.qwen.ai`. 
 3. Open **OAuth**, select **Sign In** on the **Qwen Code** card and approve access in your browser. Return to EasyCLIProxyAPI. The core checks the sign-in status and saves the account.
 4. Choose a model from the account's catalog and send a standard or streaming chat request to your existing CLIProxyAPI endpoint using your CLIProxyAPI client API key.
 
+If your version has no **Install local plugin** action, extract the DLL to `cpa-core/plugins/windows/amd64/` under the folder containing `EasyCLIProxyAPI.exe`. Create the folders if needed. If you set a custom `plugins.dir`, use its `windows/amd64/` subfolder. Start or restart the core after copying the DLL.
+
 If you use an experimental EasyCLIProxyAPI build with the bundled `ecpa-qwen-oauth` plugin, disable it before enabling this one. Both register the provider ID `qwen-code`. In that build, use **Sign in** on the installed plugin's row under **Plugins**. The built-in Qwen Code card can re-enable the experimental plugin.
 
 ## Install in standalone CLIProxyAPI
