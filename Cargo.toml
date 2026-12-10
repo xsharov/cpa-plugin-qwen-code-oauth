@@ -1,0 +1,32 @@
+[package]
+name = "cpa-plugin-qwen-code-oauth"
+version = "0.1.0"
+edition = "2021"
+authors = ["xsharov"]
+description = "Native Qwen Code subscription OAuth provider for CLIProxyAPI"
+license = "MIT"
+repository = "https://github.com/xsharov/cpa-plugin-qwen-code-oauth"
+
+[workspace]
+resolver = "2"
+
+[lib]
+name = "qwen_code_oauth"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "qwen_loopback_fixture"
+path = "tests/fixtures/loopback.rs"
+crate-type = ["cdylib"]
+
+[dependencies]
+base64 = "0.22"
+chrono = { version = "0.4", features = ["serde"] }
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "gzip", "rustls-tls-native-roots", "socks"] }
+serde_json = "1"
+sha2 = "0.10"
+url = { version = "2.5", features = ["serde"] }
+uuid = { version = "1", features = ["v4"] }
+
+[profile.release]
+strip = "symbols"
