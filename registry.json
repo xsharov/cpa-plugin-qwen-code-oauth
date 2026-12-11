@@ -6,7 +6,7 @@
       "name": "Qwen Code OAuth",
       "description": "Browser sign-in, token refresh and account models for Qwen Code Plus and Pro subscriptions.",
       "author": "xsharov",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "repository": "https://github.com/xsharov/cpa-plugin-qwen-code-oauth",
       "license": "MIT",
       "tags": ["oauth", "provider", "qwen-code"]

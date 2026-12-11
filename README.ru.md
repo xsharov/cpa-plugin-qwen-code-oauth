@@ -4,12 +4,14 @@
 
 Нативный плагин подключает аккаунт **Qwen Plus или Pro** с `chat.qwen.ai` к CLIProxyAPI. Вход подтверждается в браузере. Плагин запрашивает доступные аккаунту модели, а ядро отправляет запросы через свой OpenAI-совместимый обработчик. Проверен с CLIProxyAPI **8.1.18**. [Авторизация Qwen Code](https://github.com/QwenLM/qwen-code/blob/main/docs/users/configuration/auth.md)
 
+Архивы релиза доступны для macOS (`darwin`), Linux (`linux`) и Windows (`windows`) на `amd64` и `arm64`. Выберите ОС и архитектуру исполняемого файла CLIProxyAPI. В архиве для macOS лежит `qwen-code-oauth.dylib`, для Linux — `qwen-code-oauth.so`, для Windows — `qwen-code-oauth.dll`.
+
 ## Установка в EasyCLIProxyAPI на Windows x64
 
 1. Скачайте Windows x64 ZIP и `checksums.txt` со страницы релиза или воспользуйтесь командой GitHub CLI ниже. [Последний релиз](https://github.com/xsharov/cpa-plugin-qwen-code-oauth/releases/latest)
 
    ```powershell
-   gh release download v0.1.0 --repo xsharov/cpa-plugin-qwen-code-oauth --pattern 'qwen-code-oauth_0.1.0_windows_amd64.zip' --pattern 'checksums.txt'
+   gh release download v0.1.1 --repo xsharov/cpa-plugin-qwen-code-oauth --pattern 'qwen-code-oauth_0.1.1_windows_amd64.zip' --pattern 'checksums.txt'
    ```
 
 2. Сверьте SHA-256 архива с `checksums.txt`. Распакуйте ZIP и выберите **Плагины → Установить локальный плагин**. Укажите файл `qwen-code-oauth.dll`. Включите поддержку плагинов и сам **Qwen Code**. Если интерфейс запросит перезапуск ядра, выполните его.
@@ -48,9 +50,11 @@ OAuth использует device flow Qwen Code. Плагин проверяе�
 cargo test --locked
 cargo clippy --locked --all-targets -- -D warnings
 python scripts/package.py
-python tests/kernel_contract.py --core /path/to/cli-proxy-api --release-zip dist/qwen-code-oauth_0.1.0_windows_amd64.zip
+python tests/kernel_contract.py --core /path/to/cli-proxy-api --release-zip dist/qwen-code-oauth_0.1.1_windows_amd64.zip
 ```
 
 Скрипт упаковки формирует архив под текущую платформу и `checksums.txt` в `dist/`. Для другой платформы можно использовать соответствующий Rust toolchain и `--target`. Имя архива в команде теста замените на имя своей сборки.
 
 Интеграционный тест загружает релизную библиотеку в изолированное штатное ядро. Затем отдельная тестовая сборка проходит вход, отказ в доступе, отмену, получение каталога, чат, SSE, ротацию токенов и перезапуск на локальном имитаторе Qwen. Проверка реальной подписки выполняется через браузер владельца аккаунта.
+
+Для подготовки релиза запустите **Build release archives** на коммите релиза. На каждой платформе выполняются модульные тесты и проверка со штатным ядром. Итоговый артефакт `release-assets` содержит шесть ZIP и общий `checksums.txt` для публикации в GitHub Releases.

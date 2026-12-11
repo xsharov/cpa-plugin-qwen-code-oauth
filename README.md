@@ -4,12 +4,14 @@
 
 Connect CLIProxyAPI to a **Qwen Plus or Pro** subscription from `chat.qwen.ai`. Sign in through your browser to use the models available to your account. The plugin refreshes your tokens, and CLIProxyAPI sends chat and streaming requests through its built-in OpenAI-compatible handler. Tested with CLIProxyAPI **8.1.18**. [Qwen Code authentication guide](https://github.com/QwenLM/qwen-code/blob/main/docs/users/configuration/auth.md)
 
+Release ZIPs are available for macOS (`darwin`), Linux (`linux`) and Windows (`windows`), each on `amd64` and `arm64`. Choose the OS and CPU architecture of your CLIProxyAPI binary. The ZIP contains `qwen-code-oauth.dylib` on macOS, `qwen-code-oauth.so` on Linux, or `qwen-code-oauth.dll` on Windows.
+
 ## Install in EasyCLIProxyAPI on Windows x64
 
 1. Download the Windows x64 ZIP and `checksums.txt` from GitHub Releases. You can also use the GitHub CLI command below. [Latest release](https://github.com/xsharov/cpa-plugin-qwen-code-oauth/releases/latest)
 
    ```powershell
-   gh release download v0.1.0 --repo xsharov/cpa-plugin-qwen-code-oauth --pattern 'qwen-code-oauth_0.1.0_windows_amd64.zip' --pattern 'checksums.txt'
+   gh release download v0.1.1 --repo xsharov/cpa-plugin-qwen-code-oauth --pattern 'qwen-code-oauth_0.1.1_windows_amd64.zip' --pattern 'checksums.txt'
    ```
 
 2. Check the ZIP's SHA-256 against `checksums.txt` and extract it. In EasyCLIProxyAPI, open **Plugins → Install local plugin** and select `qwen-code-oauth.dll`. Enable plugin support and the **Qwen Code** plugin. Restart the core if prompted.
@@ -48,9 +50,11 @@ You need a Rust compiler and linker for your target platform, plus Python 3.11 o
 cargo test --locked
 cargo clippy --locked --all-targets -- -D warnings
 python scripts/package.py
-python tests/kernel_contract.py --core /path/to/cli-proxy-api --release-zip dist/qwen-code-oauth_0.1.0_windows_amd64.zip
+python tests/kernel_contract.py --core /path/to/cli-proxy-api --release-zip dist/qwen-code-oauth_0.1.1_windows_amd64.zip
 ```
 
 The packaging script writes a ZIP for the host platform and `checksums.txt` to `dist/`. For a different platform, install the matching Rust target and linker, then pass `--target <triple>` to the script. Run the integration test on the target platform with the corresponding core binary and ZIP.
 
 The integration test loads the release library into an isolated CLIProxyAPI core. A separate test build uses a local Qwen simulator to check sign-in, cancellation, rejection of accounts without a subscription, model discovery, chat, streaming, token rotation and recovery after a core restart. Testing with a paid subscription requires the account holder to approve sign-in in their browser.
+
+To prepare a release, run the **Build release archives** workflow on the release commit. Each native runner runs the unit and kernel tests. The final `release-assets` artifact contains the six ZIPs and a single `checksums.txt` for upload to GitHub Releases.

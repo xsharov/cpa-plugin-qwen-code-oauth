@@ -19,12 +19,41 @@ def platform_names(triple):
     raise ValueError(f"Unsupported release target: {triple}")
 
 
-def package(output, target):
+def release_version():
     manifest = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))["package"]
     entry, = json.loads((ROOT / "registry.json").read_text(encoding="utf-8"))["plugins"]
     version = manifest["version"]
     if (entry["id"], entry["version"], entry["repository"]) != (PLUGIN_ID, version, manifest["repository"]):
         raise ValueError("registry.json must match the plugin ID, Cargo version and repository")
+    return version
+
+
+def write_checksums(output, archives):
+    sums = "".join(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n" for p in sorted(archives))
+    (output / "checksums.txt").write_bytes(sums.encode("ascii"))
+
+
+def assemble(output):
+    version = release_version()
+    expected = {
+        f"{PLUGIN_ID}_{version}_{os_name}_{arch}.zip": f"{PLUGIN_ID}.{extension}"
+        for os_name, extension in (("darwin", "dylib"), ("linux", "so"), ("windows", "dll"))
+        for arch in ("amd64", "arm64")
+    }
+    archives = {path.name: path for path in output.glob("*.zip")}
+    if archives.keys() != expected.keys():
+        missing = sorted(expected.keys() - archives.keys())
+        extra = sorted(archives.keys() - expected.keys())
+        raise ValueError(f"Release archive set mismatch. Missing {missing}, unexpected {extra}")
+    for name, member in expected.items():
+        with zipfile.ZipFile(archives[name]) as bundle:
+            if bundle.namelist() != [member] or not bundle.getinfo(member).file_size or bundle.testzip():
+                raise ValueError(f"{name} must contain one intact {member} at the archive root")
+    write_checksums(output, archives.values())
+
+
+def package(output, target):
+    version = release_version()
     if target:
         triple = target
     else:
@@ -52,15 +81,18 @@ def package(output, target):
     member.external_attr = 0o100755 << 16
     with zipfile.ZipFile(archive, "w") as bundle:
         bundle.writestr(member, library.read_bytes(), compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
-    entries = sorted(output.glob(f"{PLUGIN_ID}_{version}_*_*.zip"))
-    sums = "".join(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n" for p in entries)
-    (output / "checksums.txt").write_bytes(sums.encode("ascii"))
+    write_checksums(output, output.glob(f"{PLUGIN_ID}_{version}_*_*.zip"))
     print(archive)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Build a native CPA plugin release archive and checksums.txt")
-    parser.add_argument("--target", help="Rust target triple (defaults to the native host)")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--target", help="Rust target triple (defaults to the native host)")
+    mode.add_argument("--assemble", action="store_true", help="Verify all six existing release ZIPs and write a combined checksums.txt")
     parser.add_argument("--output", type=Path, default=ROOT / "dist")
     args = parser.parse_args()
-    package(args.output.resolve(), args.target)
+    if args.assemble:
+        assemble(args.output.resolve())
+    else:
+        package(args.output.resolve(), args.target)
