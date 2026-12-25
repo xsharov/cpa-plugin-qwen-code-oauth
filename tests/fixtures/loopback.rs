@@ -8,6 +8,8 @@ mod credential;
 mod login;
 #[path = "../../src/provider.rs"]
 mod provider;
+#[path = "../../src/quota.rs"]
+mod quota;
 
 use provider::*;
 const AUTH_URL: &str = match option_env!("QWEN_TEST_AUTH_URL") {

@@ -4,12 +4,12 @@
     {
       "id": "qwen-code-oauth",
       "name": "Qwen Code OAuth",
-      "description": "Browser sign-in, token refresh and account models for Qwen Code Plus and Pro subscriptions.",
+      "description": "Browser sign-in, token refresh, account models and subscription quota for Qwen Code Plus and Pro.",
       "author": "xsharov",
       "version": "0.1.1",
       "repository": "https://github.com/xsharov/cpa-plugin-qwen-code-oauth",
       "license": "MIT",
-      "tags": ["oauth", "provider", "qwen-code"]
+      "tags": ["oauth", "provider", "qwen-code", "quota"]
     }
   ]
 }

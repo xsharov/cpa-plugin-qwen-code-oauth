@@ -82,13 +82,27 @@ impl Api<'_> {
     }
 }
 
+pub(crate) fn proxy_url(request: &Value) -> &str {
+    // Auth/model ABI requests use PascalCase; quota requests use snake_case.
+    for (context, field) in [
+        ("Metadata", "proxy_url"),
+        ("metadata", "proxy_url"),
+        ("Host", "ProxyURL"),
+        ("host", "ProxyURL"),
+    ] {
+        if let Some(value) = request[context][field]
+            .as_str()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
+            return value;
+        }
+    }
+    ""
+}
+
 pub(crate) fn send(request: &Value, url: &str, payload: Payload<'_>) -> Result<Response> {
-    let proxy = request["Metadata"]["proxy_url"]
-        .as_str()
-        .filter(|s| !s.is_empty())
-        .or_else(|| request["Host"]["ProxyURL"].as_str())
-        .unwrap_or("")
-        .trim();
+    let proxy = proxy_url(request);
     let mut builder = Client::builder()
         .user_agent(USER_AGENT)
         .redirect(Policy::none())

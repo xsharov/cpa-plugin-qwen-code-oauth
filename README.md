@@ -38,6 +38,21 @@ Use `qwen-code-oauth` as the installation ID and `qwen-code` as the OAuth provid
 
 To use this repository directly as a plugin store source, add its public registry URL to `plugins.store-sources`. [Plugin registry](https://raw.githubusercontent.com/xsharov/cpa-plugin-qwen-code-oauth/main/registry.json) [CLIProxyAPI plugin and release format](https://help.router-for.me/plugin/development.html)
 
+## Subscription quota
+
+The plugin also registers a native CPA quota provider for `qwen-code`. Refresh
+the account in CPA's Quota Management page to see the Plus/Pro plan, remaining
+weekly subscription-credit percentage, and next reset time. It uses the account's
+existing OAuth credential to query `https://api.qwen.ai/api/v1/usage`, the same
+usage endpoint used by Qwen Code. No extra API key or browser cookie is needed.
+
+The server's `remainingPercent` is converted to CPA's remaining fraction, and
+`resetAt` is converted from Unix milliseconds to an RFC 3339 timestamp. This is
+the server-reported subscription allowance, separate from local request/token
+statistics. Missing or invalid percentages, pending usage, and upstream errors
+are shown as errors rather than an invented empty or full quota. Invalid or
+missing reset times are omitted. Resetting subscription credits is unsupported.
+
 ## Credentials
 
 The plugin uses the Qwen Code OAuth device flow and checks your subscription before saving the account. It refreshes tokens and fetches the model catalog from Qwen's subscription gateway. The plugin uses fixed Qwen service URLs and rejects redirects on OAuth requests. CLIProxyAPI stores the access and refresh tokens in its standard credential files. Restrict access to the credentials directory and its backups.
@@ -55,6 +70,6 @@ python tests/kernel_contract.py --core /path/to/cli-proxy-api --release-zip dist
 
 The packaging script writes a ZIP for the host platform and `checksums.txt` to `dist/`. For a different platform, install the matching Rust target and linker, then pass `--target <triple>` to the script. Run the integration test on the target platform with the corresponding core binary and ZIP.
 
-The integration test loads the release library into an isolated CLIProxyAPI core. A separate test build uses a local Qwen simulator to check sign-in, cancellation, rejection of accounts without a subscription, model discovery, chat, streaming, token rotation and recovery after a core restart. Testing with a paid subscription requires the account holder to approve sign-in in their browser.
+The integration test loads the release library into an isolated CLIProxyAPI core. A separate test build uses a local Qwen simulator to check sign-in, cancellation, rejection of accounts without a subscription, model discovery, chat, streaming, quota discovery and normalization, token rotation and recovery after a core restart. Testing with a paid subscription requires the account holder to approve sign-in in their browser.
 
 To prepare a release, run the **Build release archives** workflow on the release commit. Each native runner runs the unit and kernel tests. The final `release-assets` artifact contains the six ZIPs and a single `checksums.txt` for upload to GitHub Releases.

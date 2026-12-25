@@ -45,6 +45,8 @@ class QwenFixture(BaseHTTPRequestHandler):
             return self.reply({"sub": "fixture/1", "email": "one@example.invalid", "member_type": self.server.plan})
         if self.path == "/v1/models":
             return self.reply({"data": [{"id": MODEL, "context_window_tokens": 32000}]})
+        if self.path == "/api/v1/usage":
+            return self.reply(self.server.quota)
         self.reply({}, 404)
 
     def do_POST(self):
@@ -115,13 +117,18 @@ def run_contract(directory, exe, library, gateway=None):
             data = result.read()
             return data.decode() if stream else json.loads(data)
 
+    os_name = {"win32": "windows", "darwin": "darwin", "linux": "linux"}[sys.platform]
+    arch = {"amd64": "amd64", "x86_64": "amd64", "aarch64": "arm64", "arm64": "arm64"}[platform.machine().lower()]
+    plugin_dir = directory / "plugins" / os_name / arch
+    plugin_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(library, plugin_dir / ("qwen-code-oauth" + library.suffix))
     config = directory / "config.yaml"
     config.write_text(f"""config-version: 8
 server: {{host: 127.0.0.1, port: {port}}}
 management: {{secret-key: fixture-admin, disable-control-panel: true, disable-auto-update-panel: true}}
 access: {{api-keys: [fixture-client]}}
 oauth: {{auth-dir: ./auth}}
-plugins: {{enabled: false, dir: {json.dumps(str(directory / 'plugins'))}}}
+plugins: {{enabled: true, dir: {json.dumps(str(directory / 'plugins'))}, configs: {{qwen-code-oauth: {{enabled: true}}}}}}
 """, encoding="utf-8")
 
     @contextlib.contextmanager
@@ -166,19 +173,18 @@ plugins: {{enabled: false, dir: {json.dumps(str(directory / 'plugins'))}}}
         assert event["status"] == expected, event
         return event
 
+    def quota():
+        credential = next(item for item in api(MANAGEMENT + "/credentials")["files"]
+                          if item.get("provider") == "qwen-code")
+        return api(MANAGEMENT + "/plugins/qwen-code-oauth/quota", {"auth_index": credential["auth_index"]})
+
     with core():
-        api(MANAGEMENT + "/config/plugins", {"enabled": True}, "PATCH")
-        os_name = {"win32": "windows", "darwin": "darwin", "linux": "linux"}[sys.platform]
-        arch = {"amd64": "amd64", "x86_64": "amd64", "aarch64": "arm64", "arm64": "arm64"}[platform.machine().lower()]
-        plugin_dir = directory / "plugins" / os_name / arch
-        plugin_dir.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(library, plugin_dir / ("qwen-code-oauth" + library.suffix))
-        api(MANAGEMENT + "/config/plugins/configs/qwen-code-oauth/enabled", True, "PUT")
         plugins = api(MANAGEMENT + "/plugins")
         assert Path(plugins["plugins_dir"]).resolve() == (directory / "plugins").resolve(), plugins
         plugin = wait_for(registered, "Qwen Code plugin activation")
         entry, = json.loads((ROOT / "registry.json").read_text(encoding="utf-8"))["plugins"]
         assert plugin["supports_oauth"] and plugin["oauth_provider"] == "qwen-code", plugin
+        assert plugin["supports_quota"] and plugin["quota_provider"] == "qwen-code", plugin
         assert plugin["metadata"]["github_repository"] == entry["repository"], plugin
         assert plugin["metadata"]["version"] == entry["version"], plugin
         if gateway is None:
@@ -203,6 +209,21 @@ plugins: {{enabled: false, dir: {json.dumps(str(directory / 'plugins'))}}}
         wait_for(listed, "the account model catalog")
         complete()
         complete(stream=True)
+        usage = quota()
+        assert usage["subscription"]["tierName"] == "Plus", usage
+        bucket, = usage["groups"][0]["buckets"]
+        assert bucket["remainingFraction"] == 0.75 and bucket["resetTime"], bucket
+        gateway.quota["remainingPercent"] = 0
+        assert quota()["groups"][0]["buckets"][0]["remainingFraction"] == 0
+        gateway.quota["remainingPercent"] = 100
+        assert quota()["groups"][0]["buckets"][0]["remainingFraction"] == 1
+        gateway.quota["status"] = "PENDING"
+        try:
+            quota()
+            raise AssertionError("pending usage was reported as an allowance")
+        except urllib.error.HTTPError as error:
+            assert error.code == 502 and "being prepared" in error.read().decode()
+        gateway.quota["status"] = "ACTIVE"
         name = next((directory / "auth").glob("qwen-code-*.json")).name
         wait_for(lambda: gateway.rotations > 0, "automatic renewal of the short-lived token")
         before_refresh = gateway.rotations
@@ -210,9 +231,11 @@ plugins: {{enabled: false, dir: {json.dumps(str(directory / 'plugins'))}}}
         wait_for(lambda: gateway.rotations > before_refresh, "explicit refresh token rotation")
         assert json.loads((directory / "auth" / name).read_text(encoding="utf-8"))["refresh_token"] == gateway.refresh
         complete()
+        assert quota()["groups"][0]["buckets"][0]["remainingFraction"] == 1
     with core():
         wait_for(listed, "model restoration after restart")
         complete()
+        assert quota()["groups"][0]["buckets"][0]["remainingFraction"] == 1
 
 
 def check_kernel(exe, library, gateway=None):
@@ -249,6 +272,8 @@ if __name__ == "__main__":
     with ThreadingHTTPServer(("127.0.0.1", 0), QwenFixture) as gateway:
         gateway.access, gateway.refresh, gateway.rotations = "fixture-access", "fixture-refresh", 0
         gateway.plan = "lite"
+        gateway.quota = {"status": "ACTIVE", "remainingPercent": 75,
+                         "resetAt": 1800000000000, "memberType": "plus"}
         thread = threading.Thread(target=gateway.serve_forever, daemon=True)
         thread.start()
         try:
@@ -258,4 +283,4 @@ if __name__ == "__main__":
         finally:
             gateway.shutdown()
             thread.join()
-    print("Qwen Code OAuth sign-in, cancellation, membership denial, catalog, chat, SSE, refresh and restart passed")
+    print("Qwen Code OAuth sign-in, cancellation, membership denial, catalog, chat, SSE, quota, refresh and restart passed")

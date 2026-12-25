@@ -3,6 +3,7 @@ mod api;
 mod credential;
 mod login;
 mod provider;
+mod quota;
 
 use provider::*;
 const AUTH_URL: &str = "https://auth.qwen.ai/api/oauth";
